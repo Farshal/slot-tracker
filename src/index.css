@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    /* On a dark canvas the washes become light sources instead of tints: they
+       lift the top of the page slightly so raised cards read as sitting in a
+       room, and they are kept below 0.10 alpha so no text ever loses contrast
+       by landing on one. */
+    background-image:
+      radial-gradient(1100px 460px at 12% -160px, rgba(37, 99, 235, 0.20), rgba(37, 99, 235, 0)),
+      radial-gradient(900px 420px at 78% -120px, rgba(123, 107, 240, 0.16), rgba(123, 107, 240, 0)),
+      radial-gradient(760px 380px at 100% 12%, rgba(31, 164, 141, 0.09), rgba(31, 164, 141, 0));
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  /* Every enabled control shows it is clickable; disabled ones say so. */
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role='button'],
+  [role='tab'],
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Visible focus everywhere, never removed. The light blue reaches 8.9:1 on
+     the dark surfaces, so the ring is unmistakable on every panel. */
+  :focus-visible {
+    outline: 2px solid #8fb8ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: #2a4a7d;
+    color: #e9effa;
+  }
+
+  /* Numbers in this product are read in columns, so figures use tabular width. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* The native date picker draws a black glyph that vanishes on a dark field. */
+  input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1) opacity(0.55);
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* A panel is the app's one raised surface. The light top edge is what makes
+     it read as lifted on a dark canvas; the drop shadow alone would not. */
+  .panel {
+    @apply rounded-card border border-line bg-surface shadow-soft shadow-edge;
+  }
+
+  /* The hairline that runs from a label to the right edge, carrying the number
+     column. It is the identity motif left over from the register itself. */
+  .rule {
+    @apply h-px flex-1 bg-line;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

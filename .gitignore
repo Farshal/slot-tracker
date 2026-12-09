@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/db.json
+data/db.json.rusak-*
+data/backups/
+data/bukti/
+*.log
+.DS_Store
+.env
+.env.local
