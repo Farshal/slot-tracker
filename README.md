@@ -55,8 +55,10 @@ data/
   backups/     Berkas cadangan, tidak ikut masuk git
   bukti/       Gambar bukti tayang, tidak ikut masuk git
 src/
-  pages/       Kontrak, KontrakDetail, Rekap, Induk, Login
+  pages/       Dashboard, Kontrak, KontrakDetail, Rekap, Induk, Login
   components/  Shell (navigasi), ui (tombol, dialog, status)
+               charts (grafik SVG), SisaDashboard (rail sisa slot)
+               InsightMedia (ringkasan per media)
   lib/         Klien API, tipe, format tanggal dan angka
 ```
 
