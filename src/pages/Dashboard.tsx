@@ -361,6 +361,42 @@ export default function Dashboard() {
             </section>
           </div>
 
+          <section className="panel overflow-hidden">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-lineSoft px-4 py-3 sm:px-5">
+                <div>
+                  <h2 className="text-[13.5px] font-bold text-ink">Menunggu bukti tayang</h2>
+                  <p className="mt-0.5 text-[11.5px] text-muted">
+                    Catatan pemakaian yang bisa dilengkapi nanti dengan tautan atau gambar.
+                  </p>
+                </div>
+                <span className="rounded-full border border-warnLine bg-warnSoft px-2.5 py-1 font-mono text-[10.5px] font-semibold tabular-nums text-warnText">
+                  {angka(data.pendingEvidence.length)} catatan
+                </span>
+              </div>
+              {data.pendingEvidence.length > 0 ? (
+                <ul className="divide-y divide-lineSoft">
+                  {data.pendingEvidence.map((row) => (
+                  <li key={row.id}>
+                    <Link
+                      to={`/kontrak/${row.contractId}`}
+                      className="flex min-h-11 flex-wrap items-baseline gap-x-2 gap-y-0.5 px-4 py-3 hover:bg-surfaceSoft sm:px-5"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-ink">
+                        {row.mediaNama} · {row.judul || row.itemDeskripsi}
+                      </span>
+                      <span className="text-[11px] font-semibold text-warn">Menunggu bukti</span>
+                      <span className="w-full truncate font-mono text-[10.5px] text-faint">
+                        {row.temaNama} · {row.itemDeskripsi} · {row.oleh} · {tanggalPendek(row.tanggal)}
+                      </span>
+                    </Link>
+                  </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-4 py-3 text-[12px] text-muted sm:px-5">Tidak ada pemakaian yang menunggu bukti.</p>
+              )}
+          </section>
+
           <Panel
             judul="Insight per media"
             tanya="Media mana yang paling cepat menyerap kuota, dan mana yang masih longgar."

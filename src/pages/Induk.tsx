@@ -7,13 +7,14 @@ import {
   Button, Dialog, EmptyState, ErrorState, Field, Input, LoadingRows, Textarea, cx, useToast,
 } from '../components/ui'
 
-type Tab = 'tema' | 'media' | 'jenis' | 'cadangan'
+type Tab = 'tema' | 'media' | 'jenis' | 'cadangan' | 'kesiapan'
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'tema', label: 'Tema', hint: 'Kelompok kerja sama, urutannya menentukan urutan di rekap' },
   { id: 'media', label: 'Media', hint: 'Media partner beserta PIC' },
   { id: 'jenis', label: 'Jenis slot', hint: 'Artikel, Reels, Feed, dan sejenisnya' },
   { id: 'cadangan', label: 'Cadangan', hint: 'Salinan data yang bisa dipulihkan kalau ada kekeliruan' },
+  { id: 'kesiapan', label: 'Kesiapan', hint: 'Pemeriksaan sebelum aplikasi dipakai rutin' },
 ]
 
 const JENIS_LABEL: Record<Cadangan['jenis'], string> = {
@@ -680,6 +681,102 @@ function CadanganPanel() {
   )
 }
 
+function KesiapanPanel() {
+  const [status, setStatus] = useState<{ sandiBawaanAktif: boolean } | null>(null)
+  const [backup, setBackup] = useState<Cadangan | null>(null)
+  const [backupChecked, setBackupChecked] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const https = window.location.protocol === 'https:'
+
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    Promise.all([api.readiness(), api.backups()])
+      .then(([readiness, backups]) => {
+        setStatus(readiness)
+        setBackup(backups.daftar
+          .filter((row) => (row.isi?.users ?? 0) > 0)
+          .sort((a, b) => (a.pada < b.pada ? 1 : -1))[0] ?? null)
+        setBackupChecked(true)
+      })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Pemeriksaan kesiapan gagal dimuat.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(load, [load])
+
+  const rows = [
+    {
+      title: 'Kata sandi bawaan',
+      ready: status ? !status.sandiBawaanAktif : false,
+      detail: status?.sandiBawaanAktif
+        ? 'Masih ada akun yang belum mengganti kata sandi awal. Minta setiap admin menggantinya melalui menu Akun.'
+        : 'Tidak ada akun yang terdeteksi masih memakai kata sandi awal.',
+    },
+    {
+      title: 'Koneksi HTTPS',
+      ready: https,
+      detail: https
+        ? 'Halaman ini dibuka melalui HTTPS.'
+        : 'Halaman ini dibuka melalui HTTP. Aktifkan HTTPS pada alamat aplikasi sebelum digunakan rutin.',
+    },
+    {
+      title: 'Cadangan lokal',
+      ready: backupChecked && backup !== null,
+      detail: loading
+        ? 'Memeriksa berkas cadangan…'
+        : backup
+          ? `Cadangan valid terbaru: ${waktuCatat(backup.pada)} (${backup.nama}).`
+          : backupChecked
+            ? 'Belum ada cadangan lokal yang dapat dipulihkan. Buat cadangan dari tab Cadangan.'
+            : 'Status cadangan lokal belum dapat dipastikan karena pemeriksaan gagal.',
+    },
+    {
+      title: 'Salinan di luar perangkat',
+      ready: false,
+      detail: 'Belum dapat diverifikasi oleh aplikasi. Pastikan folder data/backups disalin berkala ke perangkat atau penyimpanan terpisah.',
+    },
+  ]
+
+  return (
+    <div className="space-y-3">
+      <section className="rounded-card border border-line bg-surface px-4 py-3.5 shadow-soft">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h3 className="text-[13px] font-bold text-ink">Pemeriksaan operasional</h3>
+            <p className="mt-0.5 text-[11.5px] text-faint">Status ini membantu menemukan langkah persiapan, bukan menggantikan pemeriksaan deployment.</p>
+          </div>
+          <Button variant="quiet" size="sm" onClick={load} disabled={loading}>Periksa lagi</Button>
+        </div>
+        {loading && <div className="mt-3"><LoadingRows rows={2} /></div>}
+        {!loading && error && <div className="mt-3"><ErrorState message={error} onRetry={load} /></div>}
+        {!loading && !error && (
+          <ul className="mt-3 divide-y divide-lineSoft">
+            {rows.map((row) => (
+              <li key={row.title} className="flex gap-3 py-3 first:pt-1 last:pb-1">
+                <span
+                  aria-label={row.ready ? 'Siap' : 'Perlu perhatian'}
+                  className={cx('mt-0.5 inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[10px] font-bold', row.ready ? 'bg-goodSoft text-good' : 'bg-warnSoft text-warn')}
+                >
+                  {row.ready ? 'Siap' : row.title === 'Salinan di luar perangkat' ? 'Perlu konfirmasi manual' : 'Perlu perhatian'}
+                </span>
+                <div>
+                  <p className="text-[12.5px] font-semibold text-ink">{row.title}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{row.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <p className="max-w-[74ch] text-[11.5px] leading-relaxed text-faint">
+        Status HTTPS mengikuti alamat yang sedang dibuka di browser. Status cadangan lokal hanya memeriksa berkas yang terbaca; salinan eksternal tetap perlu dipastikan oleh pengelola.
+      </p>
+    </div>
+  )
+}
+
 export default function IndukPage() {
   const [master, setMaster] = useState<Master | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -756,6 +853,8 @@ export default function IndukPage() {
         >
           {tab === 'cadangan' ? (
             <CadanganPanel />
+          ) : tab === 'kesiapan' ? (
+            <KesiapanPanel />
           ) : (
             <>
               {loading && <LoadingRows rows={4} />}

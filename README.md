@@ -89,7 +89,7 @@ Server mencoba membaca cadangan terbaru yang masih sah. Bila berhasil, data dimu
 
 ## Bukti tayang
 
-Saat mencatat pemakaian slot, bukti tayang bisa diisi dua cara: tautan (`https://...`) atau gambar tangkapan layar. Tautan bisa mati atau postnya dihapus, sedangkan gambar tersimpan di server, jadi tetap bisa diperiksa kapan saja.
+Saat mencatat pemakaian slot, bukti tayang bisa diisi dua cara: tautan (`https://...`) atau gambar tangkapan layar. Jika bukti belum tersedia, pemakaian dapat disimpan dahulu sebagai **menunggu bukti**. Tambahkan tautan atau gambar kemudian melalui riwayat kontrak; nama pencatat pemakaian dan pelengkap bukti disimpan terpisah. Tautan bisa mati atau postnya dihapus, sedangkan gambar tersimpan di server, jadi tetap bisa diperiksa kapan saja.
 
 | Hal | Ketentuan |
 | --- | --- |
@@ -131,4 +131,4 @@ Sisa slot boleh minus. Kondisi ini muncul saat pemakaian melewati kuota, dan dit
 
 Sesi disimpan sebagai token acak di cookie `ms_session` bertanda httpOnly dan divalidasi di server. Kata sandi di-hash dengan scrypt dan garam per pengguna.
 
-Sebelum dipakai di luar pengembangan, tiga hal perlu disiapkan: ganti seluruh kata sandi seed, aktifkan HTTPS di reverse proxy (cookie belum bertanda `secure`), dan salin folder `data/backups/` ke mesin lain secara berkala. Cadangan otomatis hanya melindungi dari kesalahan di aplikasi, bukan dari disk yang mati.
+Sebelum dipakai di luar pengembangan, ganti seluruh kata sandi seed, aktifkan HTTPS pada alamat aplikasi, dan salin folder `data/backups/` ke mesin atau penyimpanan terpisah secara berkala. Cookie sesi diberi atribut `secure` ketika server mendeteksi HTTPS langsung atau `X-Forwarded-Proto: https`; pastikan reverse proxy menetapkan header tersebut dengan benar. Panel **Database → Kesiapan** menampilkan apakah halaman dibuka lewat HTTPS, apakah masih ada kata sandi awal, dan apakah tersedia cadangan lokal yang dapat dibaca. Status salinan eksternal perlu dikonfirmasi oleh pengelola; aplikasi tidak dapat memverifikasinya. Cadangan lokal melindungi dari kesalahan aplikasi, bukan dari kerusakan perangkat penyimpanan.

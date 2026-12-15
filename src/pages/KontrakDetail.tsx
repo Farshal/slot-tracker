@@ -272,6 +272,80 @@ function BuktiThumb({ nama, judul }: { nama: string; judul: string }) {
   )
 }
 
+function LengkapiBuktiDialog({ row, onClose, onDone }: {
+  row: SlotKontrak
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [link, setLink] = useState(row.link ?? '')
+  const [bukti, setBukti] = useState(row.bukti ?? '')
+  const [nama, setNama] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const { push } = useToast()
+
+  async function pilihGambar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) return setError('Ukuran gambar melebihi 5 MB.')
+    setUploading(true)
+    setError(null)
+    try {
+      const result = await api.unggahBukti(file)
+      setBukti(result.nama)
+      setNama(file.name)
+    } catch (e2) {
+      setError(e2 instanceof ApiError ? e2.message : 'Gambar gagal diunggah.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    setError(null)
+    if (!link.trim() && !bukti) return setError('Tambahkan tautan atau gambar bukti tayang.')
+    setBusy(true)
+    try {
+      await api.lengkapiBukti(row.id, { link: link.trim() || undefined, bukti: bukti || undefined })
+      push('ok', 'Bukti tayang dilengkapi.')
+      onDone()
+    } catch (e2) {
+      setError(e2 instanceof ApiError ? e2.message : 'Bukti gagal disimpan.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open onClose={onClose} title="Lengkapi bukti tayang" description={`${row.itemDeskripsi} · ${row.judul}`} width="sm"
+      footer={<><Button variant="quiet" onClick={onClose}>Batal</Button><Button variant="primary" type="submit" form="bukti-lengkap-form" disabled={busy || uploading}>{busy ? 'Menyimpan' : 'Simpan bukti'}</Button></>}>
+      <form id="bukti-lengkap-form" onSubmit={submit} className="space-y-3" noValidate>
+        <Field label="Link bukti tayang" htmlFor="lengkap-link" hint="Opsional bila gambar dilampirkan.">
+          <Input id="lengkap-link" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" />
+        </Field>
+        <div>
+          <p className="mb-1 text-[12px] font-semibold text-ink">Gambar bukti tayang</p>
+          {bukti ? (
+            <div className="flex items-center gap-3 rounded border border-line bg-surfaceInset p-2">
+              <img src={api.buktiUrl(bukti)} alt="Pratinjau bukti tayang" width={64} height={64} className="h-16 w-16 rounded object-cover" />
+              <span className="min-w-0 truncate text-[12px] text-ink">{nama || 'Gambar terlampir'}</span>
+            </div>
+          ) : (
+            <label htmlFor="lengkap-bukti" className="flex min-h-11 cursor-pointer items-center justify-center rounded border border-dashed border-lineStrong px-3 py-3 text-[12px] text-muted hover:border-accentStrong hover:text-ink">
+              {uploading ? 'Mengunggah gambar' : 'Pilih gambar · PNG, JPG, WebP · maks. 5 MB'}
+            </label>
+          )}
+          <input id="lengkap-bukti" type="file" accept="image/png,image/jpeg,image/webp" onChange={pilihGambar} disabled={uploading} className="sr-only" />
+        </div>
+        {error && <p role="alert" className="border border-bad/30 bg-badSoft px-3 py-2 text-[12.5px] text-bad">{error}</p>}
+      </form>
+    </Dialog>
+  )
+}
+
 function RiwayatDialog({ itemId, onClose, onChanged }: { itemId: string; onClose: () => void; onChanged: () => void }) {
   const { push } = useToast()
   const [rows, setRows] = useState<RiwayatRow[] | null>(null)
@@ -586,6 +660,7 @@ function gabung(log: AuditKontrak[], slot: SlotKontrak[]): Feed[] {
 function RiwayatKontrak({ kontrakId, refreshKey }: { kontrakId: string; refreshKey: number }) {
   const [feed, setFeed] = useState<Feed[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [lengkapi, setLengkapi] = useState<SlotKontrak | null>(null)
 
   const load = useCallback(() => {
     setErr(null)
@@ -702,10 +777,37 @@ function RiwayatKontrak({ kontrakId, refreshKey }: { kontrakId: string; refreshK
                     judul={f.row.judul || f.row.itemDeskripsi || 'catatan pemakaian'}
                   />
                 )}
+                {f.kind === 'slot' && f.row.tipe === 'pakai' && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {f.row.link || f.row.bukti ? (
+                      <span className="text-[11px] font-semibold text-mint">Bukti lengkap</span>
+                    ) : (
+                      <>
+                        <span className="text-[11px] font-semibold text-warn">Menunggu bukti</span>
+                        <Button variant="outline" size="sm" onClick={() => setLengkapi(f.row)}>Lengkapi bukti</Button>
+                      </>
+                    )}
+                    {f.row.buktiDilengkapiOleh && f.row.buktiDilengkapiPada && (
+                      <span className="text-[10.5px] text-faint">
+                        Bukti dilengkapi oleh {f.row.buktiDilengkapiOleh} · {waktuCatat(f.row.buktiDilengkapiPada)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </li>
             ),
           )}
         </ul>
+      )}
+      {lengkapi && (
+        <LengkapiBuktiDialog
+          row={lengkapi}
+          onClose={() => setLengkapi(null)}
+          onDone={() => {
+            setLengkapi(null)
+            load()
+          }}
+        />
       )}
     </div>
   )

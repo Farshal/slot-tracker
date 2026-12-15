@@ -55,6 +55,18 @@ export type TemaRingkas = Tema & {
   sisa: number
 }
 
+export type PendingEvidence = {
+  id: string
+  contractId: string
+  mediaNama: string
+  temaNama: string
+  itemDeskripsi: string
+  judul: string
+  jumlah: number
+  tanggal: string
+  oleh: string
+}
+
 export type Overview = {
   today: string
   until: string | null
@@ -72,6 +84,7 @@ export type Overview = {
   exhausted: (ItemSlot & { mediaNama: string; temaNama: string; kontrakId: string })[]
   over: (ItemSlot & { mediaNama: string; temaNama: string; kontrakId: string })[]
   arsip: (Kontrak & { temaNama: string })[]
+  pendingEvidence: PendingEvidence[]
 }
 
 export type RecapBlock = {
@@ -106,6 +119,8 @@ export type RiwayatRow = {
   alasan: string
   oleh: string
   pada: string
+  buktiDilengkapiOleh?: string
+  buktiDilengkapiPada?: string
 }
 
 /** One row of the contract trail. `perubahan` holds raw values so the panel can

@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import {
   load, save, uid, todayISO, buildOverview, buildRecap, formatRecapText,
-  itemState, reset, diffKontrak, recordKontrak, kontrakLogFor,
+  itemState, reset, diffKontrak, recordKontrak, kontrakLogFor, attachEvidence, readinessSummary,
   cadangkan, lupakan, buildTrend,
 } from './db.js'
 import { daftar, buatSnapshot, pulihkan, snapshotHarian, BACKUP_DIR } from './backup.js'
@@ -113,6 +113,10 @@ function requireAuth(req, res, next) {
   next()
 }
 
+function sandiMasihBawaan(user) {
+  return !user.gantiSandiPada
+}
+
 /**
  * A07: one message for every failure. Telling a stranger whether an address is
  * registered turns the login form into a staff directory, so unknown email and
@@ -160,6 +164,11 @@ app.post('/api/auth/login', loginThrottle, (req, res) => {
     maxAge: SESSION_TTL_MS,
   })
   res.json({ user: { id: user.id, nama: user.nama, email: user.email } })
+})
+
+app.get('/api/admin/readiness', requireAuth, (_req, res) => {
+  const d = load()
+  res.json(readinessSummary(d.users))
 })
 
 app.post('/api/auth/logout', (req, res) => {
@@ -660,6 +669,29 @@ app.post('/api/mutasi', requireAuth, (req, res) => {
   save()
   const after = itemState(item, d.mutasi)
   res.status(201).json({ mutasi: mut, before, after })
+})
+
+app.patch('/api/mutasi/:id/bukti', requireAuth, (req, res) => {
+  const link = takeUrl(req.body?.link)
+  const bukti = take(req.body?.bukti, 120)
+  if (link === null) return res.status(400).json({ error: 'Link bukti tayang harus alamat http atau https yang sah.' })
+  if (bukti === null) return res.status(400).json({ error: 'Nama berkas bukti tidak sah.' })
+  if (!link && !bukti) return res.status(400).json({ error: 'Tambahkan tautan atau gambar bukti tayang.' })
+  if (bukti && !adaBukti(bukti)) {
+    return res.status(400).json({ error: 'Gambar bukti tidak ditemukan. Unggah ulang sebelum menyimpan.' })
+  }
+
+  const result = attachEvidence(load(), {
+    mutationId: req.params.id,
+    link,
+    bukti,
+    oleh: req.user.nama,
+    pada: new Date().toISOString(),
+  })
+  if (result.error === 'not-found') return res.status(404).json({ error: 'Catatan pemakaian tidak ditemukan.' })
+  if (result.error === 'not-usage') return res.status(409).json({ error: 'Bukti hanya dapat dilengkapi pada catatan pemakaian slot.' })
+  save()
+  res.json({ mutasi: result.mutation })
 })
 
 app.delete('/api/mutasi/:id', requireAuth, (req, res) => {
