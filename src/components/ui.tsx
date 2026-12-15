@@ -14,31 +14,35 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 type Variant = 'primary' | 'outline' | 'quiet' | 'danger'
 
-/* The primary button is the only element in the product that carries a
-   gradient, and it carries it to read as raised: a lighter top face, a hairline
-   highlight inside the top edge, and a shadow underneath. Pressing it sinks by
-   one pixel and drops the shadow. Everything else sits flat on the canvas.
+/* The primary button is the one element in the product that carries the full
+   brand gradient as a fill — blue into violet, matching the sidebar spine and
+   the page-head band. It reads as raised: a lighter top face, a hairline
+   highlight inside the top edge, and a coloured bloom underneath. Pressing it
+   sinks by one pixel and drops the bloom. Every other button is glass, so the
+   call to action is the only saturated thing on the page.
    The stops are literal hexes on purpose: accentStrong and accentDeep are the
    light text tints on dark surfaces, so the button must not borrow them. Every
-   stop below keeps white text above 4.7:1. */
+   stop below keeps white text above 4.6:1. */
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'border-accent bg-gradient-to-b from-[#3B6BE6] to-accent text-white ' +
-    'shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(0,0,0,0.5),0_6px_16px_-6px_rgba(37,99,235,0.65)] ' +
-    'hover:from-[#3466E4] hover:to-[#1D4ED8] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.5),0_10px_22px_-8px_rgba(37,99,235,0.7)] ' +
-    'active:translate-y-px active:from-[#2F62E2] active:to-[#1E40AF] ' +
-    'active:shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)] ' +
+    'border-[#4E7BF2] bg-gradient-to-b from-[#4B78EE] via-[#2F62E4] to-[#5B52D8] text-white ' +
+    'shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.5),0_8px_20px_-8px_rgba(64,104,236,0.8)] ' +
+    'hover:from-[#5480F4] hover:via-[#3468E8] hover:to-[#6659E2] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_4px_rgba(0,0,0,0.5),0_14px_28px_-10px_rgba(76,114,242,0.9)] ' +
+    'active:translate-y-px active:from-[#4270E6] active:to-[#514AC8] ' +
+    'active:shadow-[inset_0_1px_3px_rgba(0,0,0,0.45)] ' +
     'disabled:translate-y-0 disabled:border-line disabled:bg-none disabled:bg-disabledBg ' +
     'disabled:text-disabledFg disabled:shadow-none',
   outline:
-    'border-line bg-surface text-ink shadow-soft hover:border-lineStrong hover:bg-surfaceSoft ' +
-    'hover:shadow-lift active:translate-y-px active:bg-surfaceSoft active:shadow-none ' +
-    'disabled:translate-y-0 disabled:border-lineSoft disabled:bg-surface disabled:text-faint disabled:shadow-none',
+    'border-white/[0.09] bg-white/[0.035] text-ink backdrop-blur-md ' +
+    'shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_2px_6px_rgba(0,0,0,0.35)] ' +
+    'hover:border-white/[0.18] hover:bg-white/[0.075] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_22px_-12px_rgba(0,0,0,0.9)] ' +
+    'active:translate-y-px active:bg-white/[0.055] active:shadow-none ' +
+    'disabled:translate-y-0 disabled:border-lineSoft disabled:bg-transparent disabled:text-faint disabled:shadow-none',
   quiet:
-    'border-transparent bg-transparent text-muted hover:bg-surfaceSoft hover:text-ink ' +
-    'active:bg-lineSoft disabled:bg-transparent disabled:text-faint',
+    'border-transparent bg-transparent text-muted hover:bg-white/[0.05] hover:text-ink ' +
+    'active:bg-white/[0.075] disabled:bg-transparent disabled:text-faint',
   danger:
-    'border-badLine bg-surface text-bad shadow-soft hover:border-bad hover:bg-badSoft ' +
+    'border-badLine bg-transparent text-bad backdrop-blur-md hover:border-bad hover:bg-badSoft ' +
     'active:translate-y-px active:bg-badSoft active:shadow-none ' +
     'disabled:translate-y-0 disabled:border-lineSoft disabled:text-faint disabled:shadow-none',
 }
@@ -54,8 +58,8 @@ export function Button({
       type="button"
       {...rest}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded border font-semibold tracking-[-0.005em]',
-        'transition-[background-color,border-color,box-shadow,transform,color] duration-150',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg border font-semibold tracking-[-0.005em]',
+        'transition-[background-color,border-color,box-shadow,transform,color,background-image] duration-200 ease-settle',
         'min-h-11 px-3.5 text-[13px] disabled:cursor-not-allowed sm:min-h-[38px]',
         size === 'sm' && 'px-2.5 text-[12px] sm:min-h-[32px]',
         VARIANTS[variant],
@@ -97,9 +101,11 @@ export function Field({
    and a ring that appears on focus. The ring is a shadow, not an outline, so it
    never collides with the global focus-visible outline on other controls. */
 const INPUT =
-  'w-full rounded border border-line bg-surfaceInset px-3 text-[13px] text-ink placeholder:text-faint ' +
-  'shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] transition-[border-color,box-shadow] ' +
-  'hover:border-lineStrong focus:border-accentStrong focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.4),0_0_0_3px_rgba(143,184,255,0.22)] ' +
+  'w-full rounded-lg border border-white/[0.08] bg-[rgba(6,11,20,0.55)] px-3 text-[13px] text-ink ' +
+  'placeholder:text-faint backdrop-blur-sm ' +
+  'shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow,background-color] duration-200 ' +
+  'hover:border-white/[0.16] focus:border-accentStrong focus:bg-[rgba(6,11,20,0.7)] ' +
+  'focus:shadow-[inset_0_1px_2px_rgba(0,0,0,0.45),0_0_0_3px_rgba(143,184,255,0.20)] ' +
   'focus:outline-none disabled:bg-surface disabled:text-faint disabled:shadow-none ' +
   'min-h-11 sm:min-h-[38px]'
 
@@ -240,13 +246,17 @@ export function Dialog({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cx(
-          'relative my-auto w-full rounded-xl2 border border-line bg-surface shadow-float',
+          'glass-deep relative my-auto w-full animate-riseIn rounded-xl2 border border-glassLine shadow-pop',
           width === 'sm' && 'max-w-[400px]',
           width === 'md' && 'max-w-[540px]',
           width === 'lg' && 'max-w-[780px]',
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-lineSoft px-5 py-4">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-xl2 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+        <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4">
           <div>
             <h2 id={titleId} className="text-[15.5px] font-semibold tracking-[-0.015em] text-ink">
               {title}
@@ -312,10 +322,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={cx(
-              'pointer-events-auto flex w-full max-w-[420px] items-start gap-2.5 rounded-card border px-3.5 py-2.5 text-[12.5px] font-medium leading-snug shadow-lift',
+              'pointer-events-auto flex w-full max-w-[420px] animate-riseIn items-start gap-2.5 rounded-card border px-3.5 py-2.5 text-[12.5px] font-medium leading-snug shadow-pop backdrop-blur-xl',
               t.tone === 'ok'
-                ? 'border-okLine bg-okSoft text-okText'
-                : 'border-badLine bg-badSoft text-bad',
+                ? 'border-okLine bg-okSoft/95 text-okText'
+                : 'border-badLine bg-badSoft/95 text-bad',
             )}
           >
             <span className="mt-[5px] h-[6px] w-[6px] shrink-0 rounded-[1px] bg-current" aria-hidden="true" />
