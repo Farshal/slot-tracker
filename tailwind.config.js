@@ -51,6 +51,12 @@ export default {
         chipNeutral: '#1A2434',
         disabledBg: '#151D2B',
         disabledFg: '#8E9CB6',
+        /* Liquid glass. The material is a translucent slab lit from above: a
+           faint white wash on the top edge fading into almost nothing, over a
+           blurred backdrop. These four are the only glass-specific tokens. */
+        glass: 'rgba(20,30,48,0.55)',
+        glassLine: 'rgba(255,255,255,0.09)',
+        glassHi: 'rgba(255,255,255,0.14)',
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans Variable"', 'system-ui', 'sans-serif'],
@@ -63,6 +69,7 @@ export default {
         DEFAULT: '10px',
         card: '16px',
         xl2: '20px',
+        xl3: '26px',
       },
       /* On a dark canvas a drop shadow alone reads as nothing, so every raised
          surface also gets a 1px light edge along its top (the `edge` layer). The
@@ -73,6 +80,57 @@ export default {
         float: '0 6px 12px rgba(0,0,0,0.45), 0 28px 56px -20px rgba(0,0,0,0.75)',
         inset: 'inset 0 1px 2px rgba(0,0,0,0.45)',
         edge: 'inset 0 1px 0 rgba(255,255,255,0.045)',
+        /* Glass slab: bright hairline inside the top edge, a second faint line
+           on the bottom, then a deep soft drop so it floats off the canvas. */
+        glass:
+          'inset 0 1px 0 rgba(255,255,255,0.11), inset 0 -1px 0 rgba(255,255,255,0.03), 0 22px 48px -26px rgba(0,0,0,0.9)',
+        glassLift:
+          'inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.04), 0 30px 60px -26px rgba(0,0,0,0.95)',
+        pop: '0 26px 54px -22px rgba(0,0,0,0.82)',
+        /* The accent glow a focused/active piece of glass wears when it is the
+           live element in a set. One ring, one bloom, no colour text. */
+        glow:
+          '0 0 0 1px rgba(122,158,255,0.42), 0 18px 46px -20px rgba(37,99,235,0.75)',
+        glowIris:
+          '0 0 0 1px rgba(163,150,255,0.40), 0 18px 46px -20px rgba(123,107,240,0.7)',
+      },
+      backgroundImage: {
+        /* The product's one brand gradient: the same blue → violet the register
+           has always used, now used as light rather than fill. */
+        brand: 'linear-gradient(135deg, #2563EB 0%, #7B6BF0 100%)',
+        brandSoft: 'linear-gradient(135deg, rgba(37,99,235,0.22) 0%, rgba(123,107,240,0.18) 100%)',
+        brandLine: 'linear-gradient(90deg, #2563EB 0%, #7B6BF0 100%)',
+        /* Glass material: a wash of white light falling from the top edge. */
+        sheen:
+          'linear-gradient(168deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.028) 38%, rgba(255,255,255,0.008) 100%)',
+        sheenSoft: 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%)',
+      },
+      keyframes: {
+        aurora: {
+          '0%,100%': { transform: 'translate3d(0,0,0) scale(1)', opacity: '0.55' },
+          '50%': { transform: 'translate3d(2%,-3%,0) scale(1.12)', opacity: '0.8' },
+        },
+        shimmer: {
+          '100%': { transform: 'translateX(100%)' },
+        },
+        riseIn: {
+          from: { opacity: '0', transform: 'translateY(10px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        breathe: {
+          '0%,100%': { opacity: '0.6' },
+          '50%': { opacity: '1' },
+        },
+      },
+      animation: {
+        aurora: 'aurora 18s ease-in-out infinite',
+        shimmer: 'shimmer 1.8s ease-in-out infinite',
+        riseIn: 'riseIn 0.42s cubic-bezier(0.22,1,0.36,1) both',
+        breathe: 'breathe 3.2s ease-in-out infinite',
+      },
+      transitionTimingFunction: {
+        /* One easing for everything that moves: quick to leave, soft to arrive. */
+        settle: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

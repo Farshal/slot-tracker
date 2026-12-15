@@ -197,6 +197,56 @@ export function itemState(item, mutasi, untilDate) {
   return { kuota, terpakai, sisa: kuota - terpakai }
 }
 
+export function pendingEvidence(data) {
+  const kontrakById = new Map((data.kontrak ?? []).map((k) => [k.id, k]))
+  const temaById = new Map((data.tema ?? []).map((t) => [t.id, t]))
+  const mediaById = new Map((data.media ?? []).map((m) => [m.id, m]))
+  const itemById = new Map((data.itemSlot ?? []).map((i) => [i.id, i]))
+
+  return (data.mutasi ?? []).flatMap((m) => {
+    if (m.tipe !== 'pakai' || m.link || m.bukti) return []
+    const item = itemById.get(m.itemSlotId)
+    const kontrak = item && kontrakById.get(item.kontrakId)
+    if (!kontrak || kontrak.diarsipkan) return []
+    const tema = temaById.get(kontrak.temaId)
+    const media = mediaById.get(kontrak.mediaId)
+    return [{
+      id: m.id,
+      contractId: kontrak.id,
+      mediaNama: media?.nama ?? 'Media dihapus',
+      temaNama: tema?.nama ?? 'Tema dihapus',
+      itemDeskripsi: item.deskripsi,
+      judul: m.judul ?? '',
+      jumlah: m.jumlah,
+      tanggal: m.tanggal,
+      oleh: m.oleh ?? '',
+    }]
+  }).sort((a, b) => (a.tanggal === b.tanggal ? 0 : a.tanggal < b.tanggal ? 1 : -1))
+}
+
+export function attachEvidence(data, { mutationId, link, bukti, oleh, pada }) {
+  const mutation = (data.mutasi ?? []).find((m) => m.id === mutationId)
+  if (!mutation) return { error: 'not-found' }
+  if (mutation.tipe !== 'pakai') return { error: 'not-usage' }
+  mutation.link = link
+  mutation.bukti = bukti
+  mutation.buktiDilengkapiOleh = oleh
+  mutation.buktiDilengkapiPada = pada
+  return { mutation }
+}
+
+export function readinessSummary(users) {
+  return { sandiBawaanAktif: (users ?? []).some((user) => !user.gantiSandiPada) }
+}
+
+export function localBackupReadiness(backups) {
+  const valid = (backups ?? []).filter((backup) => backup.isi?.users > 0)
+  return {
+    ada: valid.length > 0,
+    terbaru: valid.sort((a, b) => (a.pada < b.pada ? 1 : -1))[0] ?? null,
+  }
+}
+
 export function daysBetween(aISO, bISO) {
   const a = Date.parse(`${aISO}T00:00:00`)
   const b = Date.parse(`${bISO}T00:00:00`)
@@ -213,8 +263,8 @@ export function contractStatus(k, today = todayISO()) {
 
 // ---------- read model ----------
 
-export function buildOverview(untilDate) {
-  const d = load()
+export function buildOverview(untilDate, source) {
+  const d = source ?? load()
   const until = untilDate || null
   const temas = [...d.tema]
     .filter((t) => !t.diarsipkan)
@@ -331,6 +381,7 @@ export function buildOverview(untilDate) {
     exhausted,
     over,
     arsip,
+    pendingEvidence: pendingEvidence(d),
   }
 }
 

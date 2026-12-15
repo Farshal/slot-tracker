@@ -97,6 +97,8 @@ export const api = {
     alasan?: string
   }) => req<{ mutasi: RiwayatRow }>('/mutasi', { method: 'POST', body: body(v) }),
   deleteMutasi: (id: string) => req<{ ok: true }>(`/mutasi/${id}`, { method: 'DELETE' }),
+  lengkapiBukti: (id: string, v: { link?: string; bukti?: string }) =>
+    req<{ mutasi: RiwayatRow }>(`/mutasi/${id}/bukti`, { method: 'PATCH', body: body(v) }),
 
   /* Served through the API so the image stays behind the same login as the
      register; a static folder would be readable by anyone with the URL. */
@@ -131,6 +133,7 @@ export const api = {
     req<{ ok: true }>('/admin/reset', { method: 'POST', body: body({ konfirmasi }) }),
 
   backups: () => req<{ daftar: Cadangan[]; folder: string }>('/admin/backup'),
+  readiness: () => req<{ sandiBawaanAktif: boolean }>('/admin/readiness'),
   buatBackup: () => req<Cadangan>('/admin/backup', { method: 'POST' }),
   /* Restoring replaces the whole store, so the server demands a typed word and
      drops every session afterwards. The caller must handle the re-login. */
